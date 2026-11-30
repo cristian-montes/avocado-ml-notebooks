@@ -12,8 +12,8 @@ import shutil
 from collections import defaultdict
 from pathlib import Path
 
-SRC = "/content/drive/MyDrive/avocaod-ml-notebooks/train/leveled_set"   # full dataset
-DST = "/content/drive/MyDrive/avocaod-ml-notebooks/leveled_set_mini"  # output
+SRC = "/content/drive/MyDrive/avocaodo-ml-notebooks/train/leveled_set"   # full dataset
+DST = "/content/drive/MyDrive/avocaodo-ml-notebooks/leveled_set_mini"  # output
 
 SPLITS = ["train", "valid", "test"]
 # How many images per stage (ripeness 1..5) to keep in the mini TRAIN set.
