@@ -1,74 +1,64 @@
 # How to run the fine-tune (order + what to do if it stops)
 
-This is the run order for fixing the ripeness scale with the v2 training.
-
-## Quick reference — what each piece does
+## Files
 
 | File | Purpose |
 |------|---------|
-| `data/build_mini_slice.py` | Build a tiny dataset (~300 imgs) for a cheap test run |
-| `data/normalize_ripeness.py` | Change ripeness labels from 0–4 to 0–1 (fixes scale) |
-| `training/fine_tune_ripeness_v2.ipynb` | The fine-tune (regression loss, best-only checkpoints) |
-| `eval/evaluate_scale.ipynb` | Check if ripeness stage is now correct |
+| `data/download_coco_val.py` | Download COCO val2017 images+labels (for negatives) |
+| `data/add_negatives.py` | Add non-avocado images to `train/` (unannotated) |
+| `data/normalize_ripeness.py` | Labels 0–4 → 0–1 (the training notebook also does this inline) |
+| `data/build_mini_slice.py` | Tiny dataset for a quick plumbing test |
+| `training/fine_tune_ripeness_v2.ipynb` | The fine-tune (self-contained) |
+| `eval/evaluate_scale.ipynb` | Check ripeness stage is correct |
 
-Also required: the rf-detr fork on branch
-`feature/regression-attribute-loss` (it has the regression-loss patch).
-
----
-
-## PART 1 — MINI TEST (do this FIRST, cheap, ~30–60 min free)
-
-This proves the fix works before you spend time on the full run.
-
-1. **Run `data/build_mini_slice.py`** (in Colab) — creates `leveled_set_mini`.
-2. **Open + run `training/fine_tune_ripeness_v2.ipynb`**, but change ONE thing:
-   - set `dataset_dir` to `.../leveled_set_mini` (not `leveled_set`)
-   - set `epochs` to about `10`
-3. **Open + run `eval/evaluate_scale.ipynb`**, set:
-   - `CHECKPOINT_PATH` = the saved `checkpoint_best_regular.pth`
-   - `DATASET_DIR` = `.../leveled_set_mini`
-4. **Look at the bottom table** ("avg raw_level per true stage"):
-   - Stage 1 should be ~1.0, stage 3 ~3.0, stage 5 ~5.0.
-   - If YES → the fix is correct → go to PART 2.
-   - If NO → stop and report back (don't do the full run).
+Required: rf-detr fork branch `feature/regression-attribute-loss` (the notebook clones it).
 
 ---
 
-## PART 2 — FULL TRAIN (only after the mini test passes)
+## FAST PATH (recommended) — full train
 
-1. **Run `data/normalize_ripeness.py`** on the FULL dataset (`leveled_set`).
-   - This is idempotent (safe to run more than once).
-2. **Add negatives** (non-avocado images) to `train/` if you have them ready
-   (OPTIONAL for this scale-fix run; required for the hallucination fix later).
-3. **Run `training/fine_tune_ripeness_v2.ipynb`** with:
-   - `dataset_dir` = full `leveled_set`
-   - `epochs` = 40 (or more)
-4. **Run `eval/evaluate_scale.ipynb`** against the full dataset.
-5. If stages track correctly → extract the best checkpoint → deploy (separate step).
+1. Open `training/fine_tune_ripeness_v2.ipynb` in Colab (from GitHub).
+2. Run **all cells in order**:
+   - cell 0: mount Drive + clone scripts repo
+   - cell 1: clone fork + install
+   - cell 2: paths (defaults to FULL dataset)
+   - cell 3: normalize labels
+   - cell 4: train
+3. When done, open `eval/evaluate_scale.ipynb`, point `CHECKPOINT_PATH` at
+   `output_v2/checkpoint_best_regular.pth`, run it, read the "avg raw_level per stage" table.
 
----
+## With negatives (nice-to-have, improves "not an avocado" rejection)
 
-## WHAT TO DO IF COLAB STOPS / TIMES OUT
+Run these in a Colab cell BEFORE training (cell 2 step):
 
-You do NOT lose work. Just re-run, in order:
+```python
+%cd /content/avocado-ml-notebooks
+!python data/download_coco_val.py      # downloads COCO val2017 (~1GB)
+!python data/add_negatives.py          # adds 400 non-avocado imgs to train/
+```
 
-1. Re-run the **setup cell** (mount Drive + clone fork).  ← "## 1" cell in training nb
-2. Re-run the **train cell** (## 3). It auto-resumes from
-   `checkpoint_best_regular.pth` — no need to re-normalize or rebuild data.
-
-The training notebook already handles this: the `resume` variable points at
-`checkpoint_best_regular.pth`, so a re-run continues from the best saved weights.
-
-- Saved each epoch → `checkpoint.pth` (latest)
-- Saved when model improves → `checkpoint_best_regular.pth` (best)
-
-If you need to start completely over, delete `checkpoint_best_regular.pth` from Drive
-and restore the original `_annotations.coco.json` before re-running.
+Edit `add_negatives.py` paths if your COCO folder or dataset folder differs.
 
 ---
 
-## Golden rules
+## MINI TEST (only for checking plumbing, NOT ripeness quality)
 
-- Always run the MINI TEST before the FULL train.
-- Every notebook/script is on GitHub FIRST — don't edit a copy on Drive and lose track.
-- Report the "avg raw_level per true stage" table after each eval; that's the signal.
+Ripeness quality CANNOT be judged from the mini set (too small; the head barely moves
+from its 0.5 init). Use mini only to confirm code runs end-to-end.
+- Set `MODE = "MINI"` in cell 2, EPOCHS=10.
+
+---
+
+## If Colab stops / times out
+
+Re-run cell 0 → cell 1 → cell 4. Cell 4 auto-resumes from `checkpoint_best_regular.pth`.
+Do not re-run normalization repeatedly on a dataset you already normalized (harmless but
+unnecessary — it's idempotent).
+
+---
+
+## What "good" looks like in eval
+
+"avg raw_level per true stage": stage 1 ≈ 1, stage 3 ≈ 3, stage 5 ≈ 5.
+If it's flat (~2.9 for all), the head hasn't learned — needs more epochs / the full
+dataset / negatives.
