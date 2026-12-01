@@ -59,8 +59,17 @@ def pick_negative_images(n):
 
 
 def merge_negatives(neg_paths):
+    from PIL import Image
+
     train_dir = Path(DATASET_DIR) / "train"
     ann_path = train_dir / "_annotations.coco.json"
+
+    # Back up the original annotations BEFORE modifying (so you can restore).
+    backup_path = ann_path.with_suffix(".coco.json.bak")
+    if not backup_path.exists():
+        shutil.copy2(ann_path, backup_path)
+        print(f"Backed up original annotations -> {backup_path}")
+
     data = json.load(open(ann_path))
 
     max_img_id = max([i["id"] for i in data["images"]], default=0)
@@ -69,16 +78,17 @@ def merge_negatives(neg_paths):
         max_img_id += 1
         fname = f"neg_{max_img_id:06d}.jpg"
         shutil.copy2(fp, train_dir / fname)
-        # Add image entry, NO annotation (so it's "no object")
+        w, h = Image.open(fp).size
+        # Add image entry, NO annotation (so it is "no object").
         data["images"].append({
             "id": max_img_id,
             "file_name": fname,
-            "width": 0, "height": 0,  # filled by loader from actual file
+            "width": w, "height": h,
         })
         added += 1
 
     json.dump(data, open(ann_path, "w"))
-    print(f"Added {added} negative images to {train_dir}")
+    print(f"Added {added} negative images to {train_dir} (valid/test untouched)")
 
 
 def main():
