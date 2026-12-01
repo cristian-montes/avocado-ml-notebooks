@@ -1,5 +1,17 @@
 # How to run the fine-tune (order + what to do if it stops)
 
+## IMPORTANT — Colab save branch
+
+When you save a notebook from Colab back to GitHub, it **force-pushes** and can wipe
+recent commits on `main`. To avoid that:
+
+- **Always save Colab changes to the `colab-workspace` branch**, NOT `main`.
+- `main` = source of truth for scripts/notebooks (edited deliberately).
+- In Colab: File → Save a copy in GitHub → choose branch `colab-workspace`.
+
+If `main` ever gets clobbered, the local repo still has the work; re-merge and re-push.
+
+
 ## Files
 
 | File | Purpose |
