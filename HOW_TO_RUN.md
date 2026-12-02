@@ -63,7 +63,7 @@ from its 0.5 init). Use mini only to confirm code runs end-to-end.
 
 ## If Colab stops / times out
 
-Re-run cell 0 → cell 1 → cell 4. Cell 4 auto-resumes from `checkpoint_best_regular.pth`.
+On resume, Re-run cell 0 → cell 1 → cell->2 cell 4. Cell 4 auto-resumes from `checkpoint_best_regular.pth`.
 Do not re-run normalization repeatedly on a dataset you already normalized (harmless but
 unnecessary — it's idempotent).
 
