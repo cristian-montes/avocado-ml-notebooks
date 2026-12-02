@@ -36,6 +36,18 @@ skin/color cues aren't washed out.
 - Partially visible avocados, cut-open avocado halves.
 - Reflective/glare conditions.
 
+### 5. MULTIPLE avocados in one image (important — currently missing)
+Current dataset = exactly ONE avocado per image. Real scenes (supermarket bins, piles,
+shared trays) have MANY. Add:
+- Several avocados in one frame (2, 3, 5, 10+ avocados).
+- Mixed stages in one image (some ripe, some not) — forces the model to box each one.
+- Supermarket bin / display cases / piles.
+- Overlapping/touching avocados.
+- Some at different depths (foreground sharp, background blurred).
+
+Annotation note: label EACH avocado with its own box + stage (per-avocado `ripeness_id`).
+This is the only case where multiple annotations per image are expected.
+
 ## Annotation detail to improve (richer labels)
 Current labels: bbox + `attributes {ripeness_id, normalized_ripeness_id}`.
 To capture subtle differences, consider adding per-annotation:
