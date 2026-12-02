@@ -52,6 +52,51 @@ and damaged-avocado detection.)
 - Ensure every stage (1..5) has real-world examples, not just clean ones.
 - Don't let one background/lighting dominate.
 
+---
+
+## Collection plan in PHASES
+
+Do this in batches; measure after each batch, then fill gaps. Do not try to collect it all
+at once. Each phase lists exactly what kind of photos to take.
+
+### PHASE 1 — First real-world batch (~500–800 positives + ~200 negatives)
+Goal: get a big jump from the clean-data model. 100–150 positives per stage.
+
+**Positives — per stage (1..5):**
+- Angles: top-down (~40%), side (~30%), 45° angle (~30%).
+- Lighting: window daylight, indoor warm LED, cool LED, low light, shadowed (spread evenly).
+- Backgrounds: kitchen counter, table, hand-held, cloth/towel, store shelf.
+- Distance: near (fills frame) and far (smaller in frame).
+
+**Negatives (~200):**
+- Round/green offenders: lime, green apple, kiwi, egg, potato (~60%).
+- Real scenes: empty plate/shelf, cluttered counter, hand alone, face (~40%).
+
+### PHASE 2 — Fix the gaps (amount depends on Phase 1 eval)
+Goal: target whatever the eval table gets wrong.
+
+- If **adjacent stages confuse** (2 vs 3, 3 vs 4): add more of exactly those, across the
+  SAME lighting/backgrounds.
+- If **low-light mistakes**: add more dim/shadow shots per stage.
+- If **false "avocado" on negatives**: add more hard negatives (round/green + messy scenes).
+- Add another ~30–50% of Phase 1 volume, focused on the weak spots.
+
+### PHASE 3 — Subtle-difference series (the "wow")
+Goal: master the close boundaries.
+
+- 50–100 individual avocados, photographed **daily for 5–7 days each**.
+- Keep the **same lighting + background + angle within each avocado's series** so the
+  only change is ripeness.
+- Result: ~250–700 images that teach the 2↔3 and 3↔4 transitions precisely.
+
+### PHASE 4 — Ongoing (flywheel)
+- Every demo/user photo (with known stage) gets added back into training over time.
+
+### Totals to aim for
+- ~1,500–2,500 real positives (300–500/stage, varied) + 500–1,000 negatives.
+- Plus the daily series from Phase 3 for subtle accuracy.
+- No single background/lighting should exceed ~20% of a stage's images.
+
 ## How to know it worked
 - After retraining, evaluate on a HELD-OUT set of REAL-WORLD photos (not your clean set).
 - Watch: ripeness stage table accuracy + false "avocado" rate on non-avocados.
