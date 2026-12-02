@@ -74,3 +74,40 @@ unnecessary — it's idempotent).
 "avg raw_level per true stage": stage 1 ≈ 1, stage 3 ≈ 3, stage 5 ≈ 5.
 If it's flat (~2.9 for all), the head hasn't learned — needs more epochs / the full
 dataset / negatives.
+
+---
+
+## Loss curves — how to read training progress
+
+**Loss = the model's error score. Lower is better.**
+A loss curve is that error plotted over epochs.
+
+- **Going DOWN** = learning. Keep going.
+- **FLAT (stops dropping)** = stopped improving. Safe to stop.
+- **Going UP** = getting worse (overfitting / LR too high). Stop; use the best checkpoint.
+
+**Where to see it (automatically created after training):**
+- `OUTPUT_DIR/metrics_plot.png` — the plot image (losses + validation mAP over epochs).
+- `OUTPUT_DIR/results.json` — final metrics.
+- (TensorBoard log also written to `OUTPUT_DIR` if you want interactive curves.)
+
+## If training isn't done (curves still improving)
+
+**Never start over — resume.**
+
+1. Increase `EPOCHS` in the notebook (e.g. 40 → 90).
+2. Re-run cell 0 → 1 → 2 → 4. Training resumes from `checkpoint.pth` (last epoch),
+   so no work is lost.
+
+Same applies if Colab times out mid-run: just re-run 0 → 1 → 2 → 4.
+
+Free Colab can't run many epochs in one session (~12h cap). That's fine — training
+resumes across sessions from `checkpoint.pth`.
+
+## Checkpoint files — which is which
+
+| File | Meaning | Use |
+|------|---------|-----|
+| `checkpoint.pth` | Last epoch saved (overwritten each epoch) | Crash-recovery **resume** |
+| `checkpoint_best_regular.pth` | Best-mAP epoch | **Deploy / eval** this one |
+
