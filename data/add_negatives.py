@@ -20,7 +20,8 @@ import shutil
 from pathlib import Path
 
 # ---- EDIT THESE ----
-DATASET_DIR = "/content/drive/MyDrive/avocado-ml-notebooks/train/leveled_set"
+DATASET_DIR = "/content/drive/MyDrive/avocado-ml-notebooks/train/leveled_set"     # source (clean)
+OUTPUT_DIR = "/content/drive/MyDrive/avocado-ml-notebooks/train/leveled_set_withNeg"  # copy + negatives
 COCO_VAL_DIR = "/content/coco/val2017"                 # images
 COCO_ANN = "/content/coco/annotations/instances_val2017.json"
 N_NEGATIVES = 400                                       # how many to add
@@ -32,6 +33,17 @@ random.seed(42)
 # COCO categories that look avocado-ish (round/oval/green-ish) — these are the HARD
 # negatives that most confuse the model. If EXCLUDE_ROUND_GREENISH, skip them.
 HARD_NAMES = {"apple", "orange", "broccoli", "banana", "sports ball", "donut"}
+
+
+def copy_dataset(src: str, dst: str):
+    """Copy the clean dataset to a new folder (unless it already exists)."""
+    src_p, dst_p = Path(src), Path(dst)
+    if dst_p.exists():
+        print(f"Output already exists, reusing: {dst_p}")
+        return
+    print(f"Copying dataset {src_p} -> {dst_p} (this copies images, may take a bit)")
+    shutil.copytree(src_p, dst_p)
+    print("Copy done.")
 
 
 def pick_negative_images(n):
@@ -61,16 +73,15 @@ def pick_negative_images(n):
 def merge_negatives(neg_paths):
     from PIL import Image
 
-    train_dir = Path(DATASET_DIR) / "train"
+    train_dir = Path(OUTPUT_DIR) / "train"
     ann_path = train_dir / "_annotations.coco.json"
-
-    # Back up the original annotations BEFORE modifying (so you can restore).
-    backup_path = ann_path.with_suffix(".coco.json.bak")
-    if not backup_path.exists():
-        shutil.copy2(ann_path, backup_path)
-        print(f"Backed up original annotations -> {backup_path}")
-
     data = json.load(open(ann_path))
+
+    # Skip negatives we already added (idempotent: don't duplicate neg_* entries).
+    existing = {i["file_name"] for i in data["images"] if str(i["file_name"]).startswith("neg_")}
+    if existing:
+        print(f"Output already has {len(existing)} negatives; skipping to avoid duplicates.")
+        return
 
     max_img_id = max([i["id"] for i in data["images"]], default=0)
     added = 0
@@ -92,10 +103,11 @@ def merge_negatives(neg_paths):
 
 
 def main():
+    copy_dataset(DATASET_DIR, OUTPUT_DIR)
     negs = pick_negative_images(N_NEGATIVES)
     print(f"Found {len(negs)} candidate negatives")
     merge_negatives(negs)
-    print("Done. Re-run normalization + training.")
+    print(f"Done. Train with DATASET_DIR = {OUTPUT_DIR}")
 
 
 if __name__ == "__main__":
